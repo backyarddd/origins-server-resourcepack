@@ -1,5 +1,13 @@
 {
   "dimension.origins.resource": "the Resource World",
   "dimension.origins.island": "the Island",
-  "dimension.origins.battle_tower": "the Battle Tower"
+  "dimension.origins.battle_tower": "the Battle Tower",
+  "dimension.origins.resource_nether": "the Resource Nether",
+  "dimension.origins.resource_end": "the Resource End",
+  "dimension.origins.spawn": "Spawn",
+  "dimension.lumymon.nightmare": "the Nightmare Realm",
+  "dimension.lumymon.origin": "the Origin Realm",
+  "dimension.legendarymonuments.distortion_world": "the Distortion World",
+  "dimension.legendarymonuments.hall_of_origin_world": "the Hall of Origin",
+  "dimension.legendarymonuments.reawakening_sanctum": "the Reawakening Sanctum"
 }
