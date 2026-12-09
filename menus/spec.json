@@ -3536,13 +3536,13 @@
         },
         {
           "type": "button",
-          "color": "gold",
-          "label": "PAY CD",
+          "color": "violet",
+          "label": "TOKENS",
           "x": 1,
           "y": 3,
           "w": 3,
           "item": {
-            "key": "buy_cd"
+            "key": "buy_tokens"
           }
         },
         {

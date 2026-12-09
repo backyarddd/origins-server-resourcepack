@@ -65,7 +65,7 @@ ACTIONS = {'click': 'click_commands', 'left': 'left_click_commands', 'right': 'r
 TYPES = ('panel', 'card', 'button', 'icon_button', 'tab', 'slot', 'text', 'arrow', 'scene')
 PANEL_STYLES = ('well', 'night', 'stripes')
 CARD_COLORS = ('navy', 'red', 'green', 'gold', 'violet')
-BTN_COLORS = ('red', 'green', 'gold', 'navy', 'done')
+BTN_COLORS = ('red', 'green', 'gold', 'navy', 'done', 'violet')
 TAB_ICONS = ('left', 'right', 'up', 'down')
 ARROW_ICONS = ('up', 'down')
 SLOT_STYLES = ('pedestal', 'reel')  # absent = plain vanilla slot rings
