@@ -32,7 +32,7 @@ if ROOT not in sys.path:
     sys.path.insert(0, ROOT)
 from cosmetics import art  # noqa: E402
 from cosmetics.art import CREAM, LIGHT_GOLD, hexrgb  # noqa: E402
-from cosmetics.check import TOOL_SETS, icon_state, set_states  # noqa: E402
+from cosmetics.check import ALL_SETS, MODEL_SETS, icon_state, set_states  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ICONS_JSON = os.path.join(HERE, 'icons.json')
@@ -306,10 +306,21 @@ def wearable(pack, cid):
 
 
 def tool_set(entry, cid):
-    sets = {v: k for k, v in TOOL_SETS.items()}
+    sets = {v: k for k, v in ALL_SETS.items()}
     cmd = entry.get('custom_model_data')
-    assert cmd in sets, f'icon {cid}: tool skin custom_model_data {cmd} is not a set in check.TOOL_SETS'
+    assert cmd in sets, f'icon {cid}: tool skin custom_model_data {cmd} is not a set in check.ALL_SETS'
     return sets[cmd]
+
+
+def model_set_icon(name):
+    """(model, texture sheet, display.gui) of a 3D set's icon tool, for the previews (its own flame texture is left out)."""
+    src = os.path.join(HERE, 'models3d', name)
+    with open(src + '.json', encoding='utf-8') as f:
+        model = json.load(f)
+    with Image.open(src + '.png') as im:
+        tex = im.convert('RGBA')
+    model['elements'] = [e for e in model['elements'] if all(v['texture'] == '#a0' for v in e['faces'].values())]
+    return model, tex, model['display']['gui']
 
 
 # --- build -----------------------------------------------------------------------------------------------------------
@@ -346,6 +357,9 @@ def build(pack, write_json):
             s = tool_set(entry, cid)
             st = icon_state(set_states()[s])
             write_json(os.path.join(models, cid + '.json'), {'parent': f'{NS}:item/toolskin/{s}_{st}'})
+            if s in MODEL_SETS:
+                shown[cid] = (kind, None, model_set_icon(f'{s}_{st}'))
+                continue
             with Image.open(os.path.join(pack, 'assets', NS, 'textures', 'item', 'toolskin', f'{s}_{st}.png')) as im:
                 img = im.convert('RGBA')
             shown[cid] = (kind, img, None)

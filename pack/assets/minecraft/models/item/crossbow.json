@@ -637,6 +637,50 @@
     },
     {
       "predicate": {
+        "custom_model_data": 73118
+      },
+      "model": "origins:item/toolskin/yule_royal_crossbow_standby"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 73118,
+        "pulling": 1
+      },
+      "model": "origins:item/toolskin/yule_royal_crossbow_pulling_0"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 73118,
+        "pulling": 1,
+        "pull": 0.58
+      },
+      "model": "origins:item/toolskin/yule_royal_crossbow_pulling_1"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 73118,
+        "pulling": 1,
+        "pull": 1.0
+      },
+      "model": "origins:item/toolskin/yule_royal_crossbow_pulling_2"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 73118,
+        "charged": 1
+      },
+      "model": "origins:item/toolskin/yule_royal_crossbow_arrow"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 73118,
+        "charged": 1,
+        "firework": 1
+      },
+      "model": "origins:item/toolskin/yule_royal_crossbow_firework"
+    },
+    {
+      "predicate": {
         "custom_model_data": 73200
       },
       "model": "origins:item/toolskin/vanilla/crossbow"

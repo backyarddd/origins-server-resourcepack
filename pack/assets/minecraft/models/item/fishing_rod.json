@@ -181,6 +181,19 @@
     },
     {
       "predicate": {
+        "custom_model_data": 73118
+      },
+      "model": "origins:item/toolskin/yule_royal_fishing_rod"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 73118,
+        "cast": 1
+      },
+      "model": "origins:item/toolskin/yule_royal_fishing_rod_cast"
+    },
+    {
+      "predicate": {
         "custom_model_data": 73200
       },
       "model": "origins:item/toolskin/vanilla/fishing_rod"
