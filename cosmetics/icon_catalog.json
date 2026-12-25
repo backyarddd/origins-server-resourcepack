@@ -195,5 +195,5 @@
   "victory_veteran": {"type": "victory", "name": "Veteran's Laurel", "rarity": "legendary", "effect": "origins:cosmetics/victory_veteran"},
   "trail_grandmaster": {"type": "trail", "name": "Grandmaster Trail", "rarity": "legendary", "effect": "origins:cosmetics/trail_grandmaster"},
   "trail_vote_starfall": {"type": "trail", "name": "Starfall Trail", "rarity": "legendary", "effect": "origins:cosmetics/trail_vote_starfall"},
-  "ts_yule_royal": {"type": "tool_skin", "name": "Sleigh King Tool Set", "rarity": "legendary", "custom_model_data": 73118}
+  "ts_yule_royal": {"type": "tool_skin", "name": "Sleigh King", "rarity": "legendary", "custom_model_data": 73118}
 }
