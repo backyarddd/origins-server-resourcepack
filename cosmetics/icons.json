@@ -194,5 +194,6 @@
   "aura_collector": {"cmd": 7500193, "type": "aura"},
   "victory_veteran": {"cmd": 7500194, "type": "victory"},
   "trail_grandmaster": {"cmd": 7500195, "type": "trail"},
-  "trail_vote_starfall": {"cmd": 7500196, "type": "trail"}
+  "trail_vote_starfall": {"cmd": 7500196, "type": "trail"},
+  "ts_yule_royal": {"cmd": 7500197, "type": "tool_skin"}
 }

@@ -12,6 +12,12 @@ Each release attaches `origins-server-pack.zip`. The server's `resource-pack` po
 `https://github.com/backyarddd/origins-server-resourcepack/releases/latest/download/origins-server-pack.zip` and
 `resource-pack-sha1` must match the release.
 
+## Zombie villager outfits
+
+`villagers.py` draws the `zombie_villager` textures that Legendary Monuments (type `traditional`) and LumyMon (the four
+regional cartographers) do not ship. Without them those zombie villagers show the black and purple missing texture. The art
+is original: never copy the mods' own textures in here.
+
 ## Menus (DeluxeMenus)
 
 Chest-menu backgrounds for DeluxeMenus, drawn in the navy/gold Origins theme.

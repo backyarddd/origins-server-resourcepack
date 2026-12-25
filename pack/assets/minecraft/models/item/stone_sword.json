@@ -78,6 +78,12 @@
     },
     {
       "predicate": {
+        "custom_model_data": 73118
+      },
+      "model": "origins:item/toolskin/yule_royal_sword"
+    },
+    {
+      "predicate": {
         "custom_model_data": 73200
       },
       "model": "origins:item/toolskin/vanilla/stone_sword"

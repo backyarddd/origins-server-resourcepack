@@ -212,6 +212,10 @@ MOD_TOOL_ITEMS = [f'paxels:{t}_paxel' for t in TIERS] + [
 TOOL_SETS = {'crystal': 73101, 'ember': 73102, 'gold': 73103, 'tidal': 73104, 'verdant': 73105, 'volt': 73106,
              'frost': 73107, 'shadow': 73108, 'mystic': 73109, 'dragon': 73110, 'celestial': 73111, 'pumpkin': 73112,
              'prospector': 73114, 'timber': 73115, 'harvest': 73116, 'angler': 73117}
+# sets whose items are finished 3D models (Blockbench, cosmetics/models3d/<set>_<state>.json) instead of 16x16 sprites from
+# toolsets.py: id -> custom_model_data (MODEL_SET_STATES: the tool states each one has)
+MODEL_SETS = {'yule_royal': 73118}
+ALL_SETS = {**TOOL_SETS, **MODEL_SETS}
 CATCH_ALL = 73200  # was 73113 until phase 4 (no live item carries it); room for more sets below it
 # the templates a set may draw (toolsets.py), and the template each texture state comes from
 TEMPLATES = ('sword', 'pickaxe', 'axe', 'shovel', 'hoe', 'rod', 'bow', 'crossbow') + NEW_STATES
@@ -236,6 +240,9 @@ TOOLSET_TEXTURES = ('sword', 'pickaxe', 'axe', 'shovel', 'hoe') + tuple(
     s for item in ('fishing_rod', 'bow', 'crossbow') for s in [ITEM_STATES[item][0]] + [st for _, st in
                                                                                        ITEM_STATES[item][1]]
 ) + NEW_STATES
+MODEL_SET_STATES = {'yule_royal': TOOLSET_TEXTURES}
+MODEL_SET_SIZES = {(128, 128), (32, 256)}  # the texture sheet, the animated light
+MODEL_SET_IDS = {f'origins:item/toolskin/{s}_{state}' for s, states in MODEL_SET_STATES.items() for state in states}
 
 
 def state_template(state):
@@ -246,10 +253,10 @@ def state_template(state):
 
 def set_states():
     """{set: its texture states in TOOLSET_TEXTURES order}: all 19 for a full set, only those of its templates for a
-    partial one (toolsets.SETS[set]['tools'])."""
+    partial one (toolsets.SETS[set]['tools']) and the MODEL_SET_STATES of a 3D set."""
     from cosmetics import toolsets  # lazy: toolsets imports this module
     assert set(toolsets.SETS) == set(TOOL_SETS), 'toolsets.SETS and check.TOOL_SETS must name the same sets'
-    return {s: toolsets.states(toolsets.SETS[s]) for s in TOOL_SETS}
+    return {**{s: toolsets.states(toolsets.SETS[s]) for s in TOOL_SETS}, **MODEL_SET_STATES}
 
 
 def icon_state(states):
@@ -452,8 +459,12 @@ def model(mid, path, pack, known, textures, atlas):
     cosmetic = mid.startswith('origins:cosmetic/')
     for key, ref in data.get('textures', {}).items():
         if not ref.startswith('#') and rid(ref) not in VANILLA_TEXTURES:
-            png(res(pack, ref, 'textures', '.png'), pack, COSMETIC_SIZES if cosmetic else (16, 16),
-                f'model {mid} texture {key}')
+            size = COSMETIC_SIZES if cosmetic else MODEL_SET_SIZES if mid in MODEL_SET_IDS else (16, 16)
+            path_png = res(pack, ref, 'textures', '.png')
+            png(path_png, pack, size, f'model {mid} texture {key}')
+            with Image.open(path_png) as im:  # a strip needs its animation file, or it bakes squashed
+                assert im.width == im.height or os.path.isfile(path_png + '.mcmeta'), \
+                    f'model {mid} texture {key}: {ref} is a frame strip without a .png.mcmeta'
             where = atlas if cosmetic else VANILLA_BLOCK_ATLAS_DIRS + atlas
             assert rid(ref).split(':', 1)[1].startswith(where), \
                 f'model {mid}: texture {ref} is outside the blocks atlas directories ' \
@@ -539,8 +550,8 @@ def ball_variations(vid, path, pack, cob, models, posers, covered):
 
 # tool skins: every (custom_model_data, item property) combination the client can see must pick the right texture
 # (73113, the old catch-all, and the gap up to CATCH_ALL belong to the highest set below them that covers the item)
-PROBE_CMD = sorted({1, TOOL_SETS['crystal'] - 1, 73113, max(TOOL_SETS.values()) + 1, CATCH_ALL - 1, CATCH_ALL,
-                    CATCH_ALL + 7} | set(TOOL_SETS.values()))
+PROBE_CMD = sorted({1, TOOL_SETS['crystal'] - 1, 73113, max(ALL_SETS.values()) + 1, CATCH_ALL - 1, CATCH_ALL,
+                    CATCH_ALL + 7} | set(ALL_SETS.values()))
 PROBE_CMD.insert(0, None)
 PROBE_PROPS = {
     'fishing_rod': [{}, {'cast': 1}],
@@ -564,7 +575,10 @@ def resolve(overrides, props):
 
 
 def layer0(mid, pack, seen=()):
-    """The layer0 texture a model ends up with: its own, else its parent's (vanilla models: their own name)."""
+    """The layer0 texture a model ends up with: its own, else its parent's (vanilla models: their own name). A 3D set's
+    model has no layer0 and answers with its own id."""
+    if mid in MODEL_SET_IDS:
+        return mid
     path = res(pack, mid, 'models', '.json')
     if not os.path.isfile(path):
         assert mid in VANILLA_MODELS, f'model {mid} is neither in the pack nor a known vanilla model'
@@ -643,6 +657,13 @@ def check_toolsets(pack, models):
     """Every set has all its models + 16x16 textures with the right parent; then every item model is resolved for
     every probe custom_model_data x item properties combination and must show the expected set or vanilla texture."""
     covers = set_states()
+    for s, states in MODEL_SET_STATES.items():
+        for state in states:
+            mid = f'origins:item/toolskin/{s}_{state}'
+            assert mid in models, f'3D tool set {s}: missing model {mid}'
+            data = load(models[mid], pack)
+            cosmetic_model(mid, data)
+            assert len(data.get('display', {})) == 8, f'model {mid}: needs all 8 display contexts'
     for s in TOOL_SETS:
         for state in TOOLSET_TEXTURES:
             mid = f'origins:item/toolskin/{s}_{state}'
@@ -698,9 +719,9 @@ def check_toolsets(pack, models):
             for props in PROBE_PROPS.get(item, [{}]):
                 full = dict(props, **({} if cmd is None else {'custom_model_data': cmd}))
                 state = expected_state(item, props)
-                owner = [k for k, v in TOOL_SETS.items() if cmd is not None and v <= cmd < CATCH_ALL
+                owner = [k for k, v in ALL_SETS.items() if cmd is not None and v <= cmd < CATCH_ALL
                          and ITEM_STATES[item][0] in covers[k]]
-                want = (f'origins:item/toolskin/{max(owner, key=TOOL_SETS.get)}_{state}' if owner
+                want = (f'origins:item/toolskin/{max(owner, key=ALL_SETS.get)}_{state}' if owner
                         else vanilla_texture(item, state))
                 got_model = resolve(overrides, full) or mid
                 got = layer0(got_model, pack)
@@ -752,7 +773,7 @@ def check_icons(pack, models):
     assert not orphans, f'cosmetics/icon_art*.py: templates for ids not in icons.json: {", ".join(orphans)}'
     cmds = sorted(e['cmd'] for e in icons.values())
     assert cmds == list(range(ICON_FIRST_CMD, ICON_FIRST_CMD + len(icons))),         f'icons.json: custom_model_data must be unique and contiguous from {ICON_FIRST_CMD}'
-    sets = {v: k for k, v in TOOL_SETS.items()}
+    sets = {v: k for k, v in ALL_SETS.items()}
     covers = set_states()
     masks = {}
     for cid, e in icons.items():

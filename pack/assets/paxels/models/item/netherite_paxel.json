@@ -84,6 +84,12 @@
     },
     {
       "predicate": {
+        "custom_model_data": 73118
+      },
+      "model": "origins:item/toolskin/yule_royal_paxel"
+    },
+    {
+      "predicate": {
         "custom_model_data": 73200
       },
       "model": "origins:item/toolskin/vanilla/paxels/netherite_paxel"

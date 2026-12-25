@@ -1184,6 +1184,12 @@
       "predicate": {
         "custom_model_data": 7500197
       },
+      "model": "origins:item/icon/ts_yule_royal"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 7500198
+      },
       "model": "origins:item/icon/plain_knowledge_book"
     }
   ]

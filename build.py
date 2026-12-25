@@ -27,6 +27,7 @@ sys.path.insert(0, HERE)
 import check  # noqa: E402
 import items  # noqa: E402
 import nicks  # noqa: E402
+import villagers  # noqa: E402
 from cosmetics import build as cosmetics_build, check as cosmetics_check  # noqa: E402
 
 SRC = os.path.join(HERE, 'src')
@@ -134,11 +135,13 @@ if __name__ == '__main__':
     cosmetics_build.build(PACK, write_json)
     nicks.build(PACK)
     items.build(PACK, write_json)
+    villagers.build(PACK, write_json)
     try:
         check.check(PACK)
         cosmetics_check.check(PACK)
         nicks.check(PACK)
         items.check(PACK)
+        villagers.check(PACK)
     except AssertionError as e:
         sys.exit(f'FAIL: {e}')
     sha1, size, n = zip_pack()

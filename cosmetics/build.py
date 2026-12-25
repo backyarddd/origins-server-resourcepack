@@ -26,8 +26,8 @@ if ROOT not in sys.path:
 from cosmetics import art, art_fx2, icons, standins, toolsets  # noqa: E402
 from cosmetics.art import CREAM, GOLD, LIGHT_GOLD, NAVY, hexrgb, shades  # noqa: E402
 from cosmetics.check import (BACKS, BALL_ASPECT, BALL_SKINS, CATCH_ALL, COBBLEMON_BALLS, FRONTS, HATS,  # noqa: E402
-                             ITEM_STATES, MASKED_FROM, MOD_TOOL_ITEMS, TOOL_ITEMS, TOOL_SETS, TOOLSET_PARENT,
-                             TOOLSET_TEXTURES, load_cobblemon, set_states, vanilla_texture)
+                             ALL_SETS, ITEM_STATES, MASKED_FROM, MODEL_SET_STATES, MOD_TOOL_ITEMS, TOOL_ITEMS, TOOL_SETS,
+                             TOOLSET_PARENT, TOOLSET_TEXTURES, load_cobblemon, set_states, vanilla_texture)
 
 PREVIEW = os.path.join(ROOT, 'cosmetics', 'preview')
 NS = 'origins'
@@ -342,7 +342,7 @@ def item_overrides(item, covers):
     state. A partial set adds nothing to the items it does not cover (covers: check.set_states())."""
     base, states = ITEM_STATES[item]
     out = [{'predicate': p, 'model': f'item/{st}'} for p, st in states]
-    for s, cmd in sorted(TOOL_SETS.items(), key=lambda kv: kv[1]):
+    for s, cmd in sorted(ALL_SETS.items(), key=lambda kv: kv[1]):
         if base not in covers[s]:
             continue
         out.append({'predicate': {'custom_model_data': cmd}, 'model': f'{NS}:item/toolskin/{s}_{base}'})
@@ -353,6 +353,22 @@ def item_overrides(item, covers):
     out.append({'predicate': {'custom_model_data': CATCH_ALL}, 'model': f'{NS}:item/toolskin/vanilla/{copy}'})
     out += [{'predicate': {'custom_model_data': CATCH_ALL, **p}, 'model': f'item/{st}'} for p, st in states]
     return out
+
+
+def build_model_sets(pack, write_json):
+    """The finished 3D sets: cosmetics/models3d/<set>_<state>.json and its textures go into the pack as they are."""
+    src = os.path.join(ROOT, 'cosmetics', 'models3d')
+    models = os.path.join(pack, 'assets', NS, 'models', 'item', 'toolskin')
+    textures = os.path.join(pack, 'assets', NS, 'textures', 'item', 'toolskin3d')
+    shutil.rmtree(textures, ignore_errors=True)
+    os.makedirs(textures)
+    for s, states in MODEL_SET_STATES.items():
+        for state in states:
+            with open(os.path.join(src, f'{s}_{state}.json'), encoding='utf-8') as f:
+                write_json(os.path.join(models, f'{s}_{state}.json'), json.load(f))
+        for name in sorted(os.listdir(src)):
+            if name.startswith(s + '_') and name.endswith(('.png', '.mcmeta')):
+                shutil.copyfile(os.path.join(src, name), os.path.join(textures, name))
 
 
 def build_tools(pack, write_json):
@@ -739,6 +755,7 @@ def build(pack, write_json):
         shutil.rmtree(os.path.join(pack, 'assets', *d), ignore_errors=True)  # drop stale generated files
     effects = build_effects(pack, write_json)
     tools = build_tools(pack, write_json)
+    build_model_sets(pack, write_json)
     sheet_preview(effects, os.path.join(PREVIEW, 'particles.png'), cols=3)
     toolsets_preview(tools, os.path.join(PREVIEW, 'toolsets.png'))
     toolsets_closeup(tools, os.path.join(PREVIEW, 'toolsets_x10.png'))
