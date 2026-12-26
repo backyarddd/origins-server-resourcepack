@@ -1,7 +1,7 @@
 """Pixel-art helpers for the cosmetics: every particle sprite is an original ASCII template drawn here, coloured by a
 palette; the hats / back items (WEARABLES) and front items (FRONTS) are boxes painted texel by texel, and the ball skins
-(BALL_SKINS_ART) are painted onto the box UV of each Cobblemon ball geometry. The tool skin sets live in
-cosmetics/toolsets.py. No texture from Mojang, Cobblemon or bought packs is used.
+(BALL_SKINS_ART) are painted onto the box UV of each Cobblemon ball geometry. The tool skin sets are
+finished 3D models in cosmetics/models3d. No texture from Mojang, Cobblemon or bought packs is used.
 
 A template is a list of equal-length strings; '.' is transparent and every other character is a role that the palette
 maps to an RGB colour. Alpha is binary. Nothing here is random, so the same palette always gives the same bytes.

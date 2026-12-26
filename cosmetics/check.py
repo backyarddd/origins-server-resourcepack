@@ -15,11 +15,10 @@ Checks, each failing with a readable AssertionError:
   BACKS / FRONTS): elements only, every cube corner inside -16..32, from <= to, rotations on one axis by
   -45/-22.5/0/22.5/45, every face uv inside 0..16 and its texture a variable defined in the model; front items also
   keep every (rotated) corner inside FRONT_BOX: on the chest, z <= 6.5 (at most 0.5 into the torso's front face);
-- tool skin sets (TOOL_SETS): every set has all 19 TOOLSET_TEXTURES (a partial set: exactly the states of its templates,
-  nothing else) as a model origins:item/toolskin/<set>_<state> with the parent that holds it like the vanilla item and a
-  16x16 texture; paxel / hammer textures on their base masks (hammer head colour-symmetric), every set also
-  pickaxe / axe / shovel / hoe / cast rod on the vanilla outlines (pickaxe / shovel outline symmetric) and every texture
-  in one 8-connected piece, plus cosmetics/shape_rules.py rules 1-4 on every set x state; and for each of the 64 item
+- tool skin sets (TOOL_SETS, 3D models from cosmetics/models3d): every set has a model origins:item/toolskin/<set>_<state>
+  for each of its states (SET_STATES: all 19 TOOLSET_TEXTURES, or only its own tools' for a partial set) and no other,
+  with all 8 display contexts and geometry the vanilla baker takes; textures are a 128x128 sheet or an animated strip
+  (MODEL_SET_SIZES), and none in toolskin3d is unused; and for each of the 64 item
   models (33 vanilla + MOD_TOOL_ITEMS, 6 paxels and 25 hammers)
   every probe custom_model_data (none, below, each set, gaps, CATCH_ALL and above) x item properties (cast; pulling /
   pull at and between the vanilla thresholds; charged, firework) is resolved the way the 1.21.1 client does (last
@@ -62,165 +61,16 @@ TOOL_ITEMS = [f'{t}_{k}' for k in ('sword', 'pickaxe', 'axe', 'shovel', 'hoe') f
 # Modded tools the sets also skin (pinned: paxels 0.1.3, justhammers 21.1.4; models read from those jars): full id
 NEW_STATES = ('paxel', 'hammer')
 HAMMER_KINDS = ('hammer', 'reinforced_hammer', 'impact_hammer', 'reinforced_impact_hammer', 'destructor_hammer')
-# Base shapes of the paxel and hammer textures ('#' opaque): the alpha outlines of paxels 0.1.3 diamond_paxel and
-# justhammers 21.1.4 diamond_hammer, used as base shapes on the owner's decision 2026-10-31 (shape only, no pixels).
-# Every set's texture fills the mask and adds at most MASK_ACCENTS opaque pixels outside it, each touching it.
-PAXEL_MASK = (
-    '................',
-    '.........##.....',
-    '........####....',
-    '.......#######..',
-    '......########..',
-    '......########..',
-    '.......########.',
-    '........#######.',
-    '.......###..###.',
-    '......###...###.',
-    '.....###....###.',
-    '....###......##.',
-    '..####..........',
-    '..###...........',
-    '...##...........',
-    '................',
-)
-HAMMER_MASK = (
-    '................',
-    '.........##.....',
-    '........#####...',
-    '.......#######..',
-    '.......#######..',
-    '........#######.',
-    '........#######.',
-    '.......#######..',
-    '......###..##...',
-    '.....###........',
-    '....###.........',
-    '...###..........',
-    '..###...........',
-    '..##............',
-    '................',
-    '................',
-)
-# Base shapes of the vanilla tools: the alpha outlines of the 1.21.1 iron_<tool> / fishing_rod_cast textures (the
-# same for every tier; shape only, no pixels). They bind all 16 sets (owner rule 2026-11-03).
-PICKAXE_MASK = (
-    '................',
-    '................',
-    '......#####.....',
-    '.....#########..',
-    '......########..',
-    '..........####..',
-    '.........######.',
-    '........###.###.',
-    '.......###..###.',
-    '......###...###.',
-    '.....###....###.',
-    '....###......#..',
-    '...###..........',
-    '..###...........',
-    '..##............',
-    '................',
-)
-AXE_MASK = (
-    '................',
-    '.........##.....',
-    '........####....',
-    '.......#####....',
-    '......#######...',
-    '......#######...',
-    '.......#######..',
-    '........######..',
-    '.......###.##...',
-    '......###.......',
-    '.....###........',
-    '....###.........',
-    '...###..........',
-    '..###...........',
-    '..##............',
-    '................',
-)
-SHOVEL_MASK = (
-    '................',
-    '................',
-    '...........###..',
-    '..........#####.',
-    '.........######.',
-    '........#######.',
-    '.........#####..',
-    '........#####...',
-    '.......###.#....',
-    '......###.......',
-    '.....###........',
-    '....###.........',
-    '..####..........',
-    '..###...........',
-    '...##...........',
-    '................',
-)
-HOE_MASK = (
-    '................',
-    '.......###......',
-    '......#####.....',
-    '.......#######..',
-    '.........#####..',
-    '..........####..',
-    '.........####...',
-    '........###.....',
-    '.......###......',
-    '......###.......',
-    '.....###........',
-    '....###.........',
-    '...###..........',
-    '..###...........',
-    '..##............',
-    '................',
-)
-ROD_MASK = (  # cast; the uncast rod adds the line and lure toolsets.textures() draws from the '@' tip
-    '................',
-    '.............##.',
-    '............###.',
-    '...........####.',
-    '..........####..',
-    '.........####...',
-    '........####....',
-    '.......####.....',
-    '......####......',
-    '.....####.......',
-    '.....###........',
-    '....#####.......',
-    '...######.......',
-    '..###.##........',
-    '..##............',
-    '................',
-)
-STATE_MASKS = {'paxel': PAXEL_MASK, 'hammer': HAMMER_MASK}
-VANILLA_MASKS = {'pickaxe': PICKAXE_MASK, 'axe': AXE_MASK, 'shovel': SHOVEL_MASK, 'hoe': HOE_MASK,
-                 'fishing_rod_cast': ROD_MASK}
-MASKED_FROM = 73114  # the first partial (skill) set: cosmetics/build.py picks the skill sets' preview with it
-MASK_ACCENTS = {'paxel': 2, 'hammer': 0, 'pickaxe': 2, 'axe': 2, 'shovel': 2, 'hoe': 2,
-                'fishing_rod_cast': 2}  # opaque pixels allowed outside the mask
-# The vanilla pickaxe and shovel outlines are symmetric across their handle axis x + y = 16: (x, y) -> (16 - y, 16 - x);
-# a masked set keeps that symmetry of the outline (accents come in mirrored pairs). Shading stays lit from the top-left.
-SYMMETRIC_OUTLINES = ('pickaxe', 'shovel')
-# The hammer's handle stair (x, y), from (2, 13) up to (6..8, 8); the rest of HAMMER_MASK is the head, which must be
-# painted symmetric under the mirror across the handle axis x + y = 15: (x, y) -> (15 - y, 15 - x)
-HAMMER_HANDLE = frozenset((x, y) for y in range(8, 14) for x in range(10) if HAMMER_MASK[y][x] == '#')
 MOD_TOOL_ITEMS = [f'paxels:{t}_paxel' for t in TIERS] + [
     f'justhammers:{t}_{k}' for k in HAMMER_KINDS for t in ('stone', 'iron', 'gold', 'diamond', 'netherite')]
-# tool skin sets (catalog v1.2): id -> custom_model_data; CATCH_ALL and up render the vanilla look again
-# (the phase 4 earn-only sets from 73114 are partial: toolsets.SETS[set]['tools'] names their templates)
+# tool skin sets (catalog v1.2): id -> custom_model_data. Every set is finished 3D models, built outside this repo and
+# copied to cosmetics/models3d/<set>_<state>.json with their textures; CATCH_ALL and up render the vanilla look again
 TOOL_SETS = {'crystal': 73101, 'ember': 73102, 'gold': 73103, 'tidal': 73104, 'verdant': 73105, 'volt': 73106,
              'frost': 73107, 'shadow': 73108, 'mystic': 73109, 'dragon': 73110, 'celestial': 73111, 'pumpkin': 73112,
-             'prospector': 73114, 'timber': 73115, 'harvest': 73116, 'angler': 73117}
-# sets whose items are finished 3D models (Blockbench, cosmetics/models3d/<set>_<state>.json) instead of 16x16 sprites from
-# toolsets.py: id -> custom_model_data (MODEL_SET_STATES: the tool states each one has)
-MODEL_SETS = {'yule_royal': 73118}
-ALL_SETS = {**TOOL_SETS, **MODEL_SETS}
+             'prospector': 73114, 'timber': 73115, 'harvest': 73116, 'angler': 73117, 'yule_royal': 73118}
 CATCH_ALL = 73200  # was 73113 until phase 4 (no live item carries it); room for more sets below it
-# the templates a set may draw (toolsets.py), and the template each texture state comes from
-TEMPLATES = ('sword', 'pickaxe', 'axe', 'shovel', 'hoe', 'rod', 'bow', 'crossbow') + NEW_STATES
 # per item: its base state, then the vanilla 1.21.1 overrides in their vanilla order as (predicate, state). A state
-# names the vanilla model and texture minecraft:item/<state> and a set's texture origins:item/toolskin/<set>_<state>
+# names the vanilla model and texture minecraft:item/<state> and a set's model origins:item/toolskin/<set>_<state>
 # (the tiered tools' base state is the tool type; their vanilla texture is the item itself)
 ITEM_STATES = {
     'fishing_rod': ('fishing_rod', [({'cast': 1}, 'fishing_rod_cast')]),
@@ -240,33 +90,20 @@ TOOLSET_TEXTURES = ('sword', 'pickaxe', 'axe', 'shovel', 'hoe') + tuple(
     s for item in ('fishing_rod', 'bow', 'crossbow') for s in [ITEM_STATES[item][0]] + [st for _, st in
                                                                                        ITEM_STATES[item][1]]
 ) + NEW_STATES
-MODEL_SET_STATES = {'yule_royal': TOOLSET_TEXTURES}
-MODEL_SET_SIZES = {(128, 128), (32, 256)}  # the texture sheet, the animated light
-MODEL_SET_IDS = {f'origins:item/toolskin/{s}_{state}' for s, states in MODEL_SET_STATES.items() for state in states}
-
-
-def state_template(state):
-    """The template a texture state is drawn from (fishing_rod_cast -> rod, bow_pulling_1 -> bow, ...)."""
-    return next((t for p, t in (('fishing_rod', 'rod'), ('bow', 'bow'), ('crossbow', 'crossbow')) if
-                 state.startswith(p)), state)
-
-
-def set_states():
-    """{set: its texture states in TOOLSET_TEXTURES order}: all 19 for a full set, only those of its templates for a
-    partial one (toolsets.SETS[set]['tools']) and the MODEL_SET_STATES of a 3D set."""
-    from cosmetics import toolsets  # lazy: toolsets imports this module
-    assert set(toolsets.SETS) == set(TOOL_SETS), 'toolsets.SETS and check.TOOL_SETS must name the same sets'
-    return {**{s: toolsets.states(toolsets.SETS[s]) for s in TOOL_SETS}, **MODEL_SET_STATES}
+# the states each set ships: all of them, but only their own tools' for the earn-only skill sets (phase 4)
+SET_STATES = {s: TOOLSET_TEXTURES for s in TOOL_SETS} | {
+    'prospector': ('pickaxe', 'shovel', 'paxel', 'hammer'), 'timber': ('axe',), 'harvest': ('hoe',),
+    'angler': ('fishing_rod', 'fishing_rod_cast')}
+# the texture sheet, and an animated tile: square frames below each other
+MODEL_SET_SIZES = {(128, 128)} | {(w, w * n) for w in (16, 32, 64) for n in range(2, 33)}
+MODEL_SET_IDS = {f'origins:item/toolskin/{s}_{state}' for s, states in SET_STATES.items() for state in states}
 
 
 def icon_state(states):
-    """The texture a set's menu icon shows: its pickaxe, else its first tool (timber axe, harvest hoe, angler rod)."""
+    """The model a set's menu icon shows: its pickaxe, else its first tool (timber axe, harvest hoe, angler rod)."""
     return 'pickaxe' if 'pickaxe' in states else states[0]
 
 
-# the parent each set model needs so it is held like the vanilla item (bow / crossbow carry their own display)
-TOOLSET_PARENT = {'fishing_rod': 'minecraft:item/handheld_rod', 'bow': 'minecraft:item/bow',
-                  'crossbow': 'minecraft:item/crossbow'}
 # vanilla 1.21.1 resources this pack may reference without shipping them (checked against the 1.21.1 client jar)
 _VANILLA_STATES = [st for item in ('fishing_rod', 'bow', 'crossbow') for _, st in ITEM_STATES[item][1]]
 VANILLA_MODELS = {'minecraft:item/' + n for n in ['generated', 'handheld', 'handheld_rod', 'paper'] + TOOL_ITEMS
@@ -550,8 +387,8 @@ def ball_variations(vid, path, pack, cob, models, posers, covered):
 
 # tool skins: every (custom_model_data, item property) combination the client can see must pick the right texture
 # (73113, the old catch-all, and the gap up to CATCH_ALL belong to the highest set below them that covers the item)
-PROBE_CMD = sorted({1, TOOL_SETS['crystal'] - 1, 73113, max(ALL_SETS.values()) + 1, CATCH_ALL - 1, CATCH_ALL,
-                    CATCH_ALL + 7} | set(ALL_SETS.values()))
+PROBE_CMD = sorted({1, TOOL_SETS['crystal'] - 1, 73113, max(TOOL_SETS.values()) + 1, CATCH_ALL - 1, CATCH_ALL,
+                    CATCH_ALL + 7} | set(TOOL_SETS.values()))
 PROBE_CMD.insert(0, None)
 PROBE_PROPS = {
     'fishing_rod': [{}, {'cast': 1}],
@@ -575,7 +412,7 @@ def resolve(overrides, props):
 
 
 def layer0(mid, pack, seen=()):
-    """The layer0 texture a model ends up with: its own, else its parent's (vanilla models: their own name). A 3D set's
+    """The layer0 texture a model ends up with: its own, else its parent's (vanilla models: their own name). A tool set's
     model has no layer0 and answers with its own id."""
     if mid in MODEL_SET_IDS:
         return mid
@@ -600,106 +437,23 @@ def expected_state(item, props):
     return picked
 
 
-def mask_shape(what, path, mask, accents):
-    """The texture covers every '#' of mask; at most accents opaque pixels lie outside it, each touching it."""
-    with Image.open(path) as im:
-        alpha = im.convert('RGBA').getchannel('A').load()
-    inside = {(x, y) for y in range(16) for x in range(16) if mask[y][x] == '#'}
-    holes = sorted((x, y) for x, y in inside if not alpha[x, y])
-    assert not holes, f'{what}: transparent where the base shape is opaque at (x, y) {holes}'
-    extra = sorted((x, y) for y in range(16) for x in range(16) if alpha[x, y] and (x, y) not in inside)
-    assert len(extra) <= accents, f'{what}: {len(extra)} pixels outside the base shape {extra}, max {accents}'
-    loose = [(x, y) for x, y in extra
-             if not any((x + dx, y + dy) in inside for dx in (-1, 0, 1) for dy in (-1, 0, 1))]
-    assert not loose, f'{what}: accent pixels {loose} do not touch the base shape'
-
-
-def hammer_symmetric(what, path):
-    """Every head pixel has the RGBA of its mirror across the handle axis. A head pixel whose mirror is a handle
-    pixel ((7, 7) <-> (8, 8), where the handle enters the head) is not compared: the handle keeps its grip shading."""
-    with Image.open(path) as im:
-        px = im.convert('RGBA').load()
-    head = {(x, y) for y in range(16) for x in range(16) if HAMMER_MASK[y][x] == '#'} - HAMMER_HANDLE
-    bad = sorted((x, y) for x, y in head if (15 - y, 15 - x) in head and px[x, y] != px[15 - y, 15 - x])
-    assert not bad, f'{what}: head not symmetric across the handle axis at (x, y) {bad}'
-
-
-# Accent pixels the owner approved by eye even though they break the outline mirror (2026-11-03: frost's icicles).
-OUTLINE_SYMMETRY_EXCEPTIONS = {('frost', 'pickaxe'): frozenset({(6, 5), (8, 5)})}
-
-
-def outline_symmetric(what, path, allowed=frozenset()):
-    """The opaque outline mirrors onto itself across the vanilla handle axis x + y = 16 (pickaxe, shovel); [allowed]
-    pixels (owner-approved accents) are not counted."""
-    with Image.open(path) as im:
-        alpha = im.convert('RGBA').getchannel('A').load()
-    opaque = {(x, y) for y in range(16) for x in range(16) if alpha[x, y]}
-    bad = sorted((x, y) for x, y in opaque if (16 - y, 16 - x) not in opaque and (x, y) not in allowed)
-    assert not bad, f'{what}: outline not symmetric across the handle axis x + y = 16 at (x, y) {bad}'
-
-
-def one_piece(what, path):
-    """Every opaque pixel is 8-connected to every other: one piece, no stray or isolated pixel."""
-    with Image.open(path) as im:
-        alpha = im.convert('RGBA').getchannel('A').load()
-    opaque = {(x, y) for y in range(16) for x in range(16) if alpha[x, y]}
-    seen, todo = set(), [min(opaque)] if opaque else []
-    while todo:
-        x, y = todo.pop()
-        if (x, y) in seen:
-            continue
-        seen.add((x, y))
-        todo += [(x + dx, y + dy) for dx in (-1, 0, 1) for dy in (-1, 0, 1) if (x + dx, y + dy) in opaque]
-    assert seen == opaque, f'{what}: pixels not connected to the tool (8-neighbour) at (x, y) {sorted(opaque - seen)}'
-
-
 def check_toolsets(pack, models):
-    """Every set has all its models + 16x16 textures with the right parent; then every item model is resolved for
-    every probe custom_model_data x item properties combination and must show the expected set or vanilla texture."""
-    covers = set_states()
-    for s, states in MODEL_SET_STATES.items():
-        for state in states:
-            mid = f'origins:item/toolskin/{s}_{state}'
-            assert mid in models, f'3D tool set {s}: missing model {mid}'
-            data = load(models[mid], pack)
-            cosmetic_model(mid, data)
-            assert len(data.get('display', {})) == 8, f'model {mid}: needs all 8 display contexts'
-    for s in TOOL_SETS:
-        for state in TOOLSET_TEXTURES:
-            mid = f'origins:item/toolskin/{s}_{state}'
-            if state not in covers[s]:  # a partial set ships only the states of its own templates
-                assert mid not in models, f'tool set {s}: {mid} exists but {state} is not one of its tools'
-                assert not os.path.exists(res(pack, mid, 'textures', '.png')), f'tool set {s}: stray texture {mid}'
-                continue
-            assert mid in models, f'tool set {s}: missing model {mid} (the set needs all {len(covers[s])} states)'
-            data = load(models[mid], pack)
-            kind = next((k for k in TOOLSET_PARENT if state.startswith(k)), None)
-            want = TOOLSET_PARENT.get(kind, 'minecraft:item/handheld')
-            assert rid(data.get('parent', '')) == want, f'model {mid}: parent must be {want} to be held right'
-            tex = f'origins:item/toolskin/{s}_{state}'
-            assert rid(data.get('textures', {}).get('layer0', '')) == tex, f'model {mid}: layer0 must be {tex}'
-            png(res(pack, tex, 'textures', '.png'), pack, (16, 16), f'tool set {s} texture {state}')
-            if state in STATE_MASKS:
-                mask_shape(f'tool set {s} {state}', res(pack, tex, 'textures', '.png'), STATE_MASKS[state],
-                           MASK_ACCENTS[state])
-            if state == 'hammer':
-                hammer_symmetric(f'tool set {s} hammer', res(pack, tex, 'textures', '.png'))
-            one_piece(f'tool set {s} {state}', res(pack, tex, 'textures', '.png'))
-            if state in VANILLA_MASKS:
-                mask_shape(f'tool set {s} {state}', res(pack, tex, 'textures', '.png'), VANILLA_MASKS[state],
-                           MASK_ACCENTS[state])
-                if state in SYMMETRIC_OUTLINES:
-                    outline_symmetric(f'tool set {s} {state}', res(pack, tex, 'textures', '.png'),
-                                      OUTLINE_SYMMETRY_EXCEPTIONS.get((s, state), frozenset()))
-    from cosmetics import shape_rules, toolsets  # lazy, like set_states()
-
-    def rgba(path):
-        with Image.open(path) as im:
-            return im.convert('RGBA')
-    fails = shape_rules.check_all({s: ({st: rgba(res(pack, f'origins:item/toolskin/{s}_{st}', 'textures', '.png'))
-                                         for st in covers[s]}, shape_rules.set_roles(toolsets.SETS[s]))
-                                    for s in TOOL_SETS})
-    assert not fails, 'tool skin shape rules:\n' + '\n'.join(fails)
+    """Every set has all its models and no stray model or texture; then every item model is resolved for every probe
+    custom_model_data x item properties combination and must show the expected set's model or the vanilla texture."""
+    used = set()
+    for mid in sorted(MODEL_SET_IDS):
+        assert mid in models, f'tool set: missing model {mid}'
+        data = load(models[mid], pack)
+        cosmetic_model(mid, data)
+        assert len(data.get('display', {})) == 8, f'model {mid}: needs all 8 display contexts'
+        used |= {rid(t).split('/')[-1] for t in data['textures'].values()}
+    stray = {m for m in models if m.startswith('origins:item/toolskin/') and '/vanilla/' not in m} - MODEL_SET_IDS
+    assert not stray, f'tool sets: models no set ships {sorted(stray)}'
+    shipped = {n[:-4] for n in os.listdir(os.path.join(pack, 'assets', 'origins', 'textures', 'item', 'toolskin3d'))
+               if n.endswith('.png')}
+    # <texture>_e is the light Continuity draws over <texture>
+    unused = sorted(n for n in shipped - used if n.removesuffix('_e') not in used)
+    assert not unused, f'tool sets: textures no model uses {unused}'
     cases = 0
     for item in TOOL_ITEMS + MOD_TOOL_ITEMS:
         ns, name = rid(item).split(':')
@@ -719,9 +473,9 @@ def check_toolsets(pack, models):
             for props in PROBE_PROPS.get(item, [{}]):
                 full = dict(props, **({} if cmd is None else {'custom_model_data': cmd}))
                 state = expected_state(item, props)
-                owner = [k for k, v in ALL_SETS.items() if cmd is not None and v <= cmd < CATCH_ALL
-                         and ITEM_STATES[item][0] in covers[k]]
-                want = (f'origins:item/toolskin/{max(owner, key=ALL_SETS.get)}_{state}' if owner
+                owner = [k for k, v in TOOL_SETS.items() if cmd is not None and v <= cmd < CATCH_ALL
+                         and ITEM_STATES[item][0] in SET_STATES[k]]
+                want = (f'origins:item/toolskin/{max(owner, key=TOOL_SETS.get)}_{state}' if owner
                         else vanilla_texture(item, state))
                 got_model = resolve(overrides, full) or mid
                 got = layer0(got_model, pack)
@@ -773,8 +527,7 @@ def check_icons(pack, models):
     assert not orphans, f'cosmetics/icon_art*.py: templates for ids not in icons.json: {", ".join(orphans)}'
     cmds = sorted(e['cmd'] for e in icons.values())
     assert cmds == list(range(ICON_FIRST_CMD, ICON_FIRST_CMD + len(icons))),         f'icons.json: custom_model_data must be unique and contiguous from {ICON_FIRST_CMD}'
-    sets = {v: k for k, v in ALL_SETS.items()}
-    covers = set_states()
+    sets = {v: k for k, v in TOOL_SETS.items()}
     masks = {}
     for cid, e in icons.items():
         mid = f'origins:item/icon/{cid}'
@@ -784,7 +537,7 @@ def check_icons(pack, models):
         assert catalog[cid]['type'] == kind, f'icon {cid}: type {kind} differs from the catalog'
         if kind in ICON_MODEL_PARENTS:
             ts = sets.get(catalog[cid].get('custom_model_data'))
-            want = ICON_MODEL_PARENTS[kind].format(id=cid, set=ts, state=icon_state(covers[ts]) if ts else None)
+            want = ICON_MODEL_PARENTS[kind].format(id=cid, set=ts, state=icon_state(SET_STATES[ts]) if ts else None)
             assert data.get('parent') == want and want in models, f'icon {cid}: parent must be {want}'
             if kind != 'tool_skin':
                 gui = data['display']['gui']
