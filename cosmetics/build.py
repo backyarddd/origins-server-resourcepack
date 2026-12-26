@@ -1,5 +1,5 @@
-"""Generate the cosmetics assets into pack/: particle sprites + Snowstorm effects, the 16 tool skin sets (19 textures +
-models each, or only their own tools' for the 4 partial skill sets; art in cosmetics/toolsets.py), the 33 vanilla item
+"""Generate the cosmetics assets into pack/: particle sprites + Snowstorm effects, the 17 tool skin sets (finished 3D
+models copied from cosmetics/models3d, one per set and tool state), the 33 vanilla item
 models (30 tiered tools, fishing rod, bow, crossbow) and the 31 modded ones (6 paxels, 25 Just Hammers) with
 custom_model_data overrides, hat / back / front item models + textures (and the blocks atlas source they need), Poke
 Ball skin textures + one variation set per Cobblemon ball, and the preview sheets in cosmetics/preview/.
@@ -23,11 +23,11 @@ from PIL import Image, ImageDraw, ImageFont
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if ROOT not in sys.path:
     sys.path.insert(0, ROOT)
-from cosmetics import art, art_fx2, icons, standins, toolsets  # noqa: E402
+from cosmetics import art, art_fx2, icons, standins  # noqa: E402
 from cosmetics.art import CREAM, GOLD, LIGHT_GOLD, NAVY, hexrgb, shades  # noqa: E402
 from cosmetics.check import (BACKS, BALL_ASPECT, BALL_SKINS, CATCH_ALL, COBBLEMON_BALLS, FRONTS, HATS,  # noqa: E402
-                             ALL_SETS, ITEM_STATES, MASKED_FROM, MODEL_SET_STATES, MOD_TOOL_ITEMS, TOOL_ITEMS, TOOL_SETS,
-                             TOOLSET_PARENT, TOOLSET_TEXTURES, load_cobblemon, set_states, vanilla_texture)
+                             ITEM_STATES, MOD_TOOL_ITEMS, SET_STATES, TOOL_ITEMS, TOOL_SETS, load_cobblemon,
+                             vanilla_texture)
 
 PREVIEW = os.path.join(ROOT, 'cosmetics', 'preview')
 NS = 'origins'
@@ -335,15 +335,15 @@ VANILLA_BASE = {
 }
 
 
-def item_overrides(item, covers):
+def item_overrides(item):
     """Vanilla's own overrides first, then per set (ascending custom_model_data) that covers the item its base state
     followed by its states in vanilla order, then the same block at CATCH_ALL pointing back at vanilla. Overrides are
     tested last to first, so for any value the highest set threshold <= value wins and, inside it, the most specific
-    state. A partial set adds nothing to the items it does not cover (covers: check.set_states())."""
+    state. A partial set adds nothing to the items it does not cover (check.SET_STATES)."""
     base, states = ITEM_STATES[item]
     out = [{'predicate': p, 'model': f'item/{st}'} for p, st in states]
-    for s, cmd in sorted(ALL_SETS.items(), key=lambda kv: kv[1]):
-        if base not in covers[s]:
+    for s, cmd in sorted(TOOL_SETS.items(), key=lambda kv: kv[1]):
+        if base not in SET_STATES[s]:
             continue
         out.append({'predicate': {'custom_model_data': cmd}, 'model': f'{NS}:item/toolskin/{s}_{base}'})
         out += [{'predicate': {'custom_model_data': cmd, **p}, 'model': f'{NS}:item/toolskin/{s}_{st}'}
@@ -355,39 +355,17 @@ def item_overrides(item, covers):
     return out
 
 
-def build_model_sets(pack, write_json):
-    """The finished 3D sets: cosmetics/models3d/<set>_<state>.json and its textures go into the pack as they are."""
+def build_tools(pack, write_json):
+    """The sets: cosmetics/models3d/<set>_<state>.json and its textures go into the pack as they are. Then the item models
+    that pick them."""
     src = os.path.join(ROOT, 'cosmetics', 'models3d')
     models = os.path.join(pack, 'assets', NS, 'models', 'item', 'toolskin')
     textures = os.path.join(pack, 'assets', NS, 'textures', 'item', 'toolskin3d')
-    shutil.rmtree(textures, ignore_errors=True)
+    os.makedirs(models)
     os.makedirs(textures)
-    for s, states in MODEL_SET_STATES.items():
-        for state in states:
-            with open(os.path.join(src, f'{s}_{state}.json'), encoding='utf-8') as f:
-                write_json(os.path.join(models, f'{s}_{state}.json'), json.load(f))
-        for name in sorted(os.listdir(src)):
-            if name.startswith(s + '_') and name.endswith(('.png', '.mcmeta')):
-                shutil.copyfile(os.path.join(src, name), os.path.join(textures, name))
-
-
-def build_tools(pack, write_json):
-    models = os.path.join(pack, 'assets', NS, 'models', 'item', 'toolskin')
-    textures = os.path.join(pack, 'assets', NS, 'textures', 'item', 'toolskin')
-    os.makedirs(textures, exist_ok=True)
-    out = {}
-    covers = set_states()
-    for s in TOOL_SETS:
-        images = toolsets.textures(toolsets.SETS[s])
-        assert set(images) == set(covers[s]), f'tool set {s}: textures {sorted(images)}'
-        for state in covers[s]:
-            name = f'{s}_{state}'
-            images[state].save(os.path.join(textures, name + '.png'), optimize=True)
-            kind = next((k for k in TOOLSET_PARENT if state.startswith(k)), None)
-            write_json(os.path.join(models, name + '.json'),
-                       {'parent': TOOLSET_PARENT.get(kind, 'minecraft:item/handheld'),
-                        'textures': {'layer0': f'{NS}:item/toolskin/{name}'}})
-        out[s] = images
+    for name in sorted(os.listdir(src)):
+        if name.endswith(('.json', '.png', '.mcmeta')):
+            shutil.copyfile(os.path.join(src, name), os.path.join(models if name.endswith('.json') else textures, name))
     for item in TOOL_ITEMS + MOD_TOOL_ITEMS:
         ns, name = item.split(':') if ':' in item else ('minecraft', item)
         base = VANILLA_BASE.get(item) or {'parent': 'minecraft:item/handheld',
@@ -396,59 +374,7 @@ def build_tools(pack, write_json):
         copy = (item,) if ns == 'minecraft' else (ns, name)
         write_json(os.path.join(models, 'vanilla', *copy) + '.json', base)
         write_json(os.path.join(pack, 'assets', ns, 'models', 'item', name + '.json'),
-                   {**base, 'overrides': item_overrides(item, covers)})
-    return out
-
-
-def toolsets_preview(sets, path, scale=6):
-    """One row per set x 19 textures (TOOLSET_TEXTURES order; a partial set leaves the others empty), set ids down the
-    left, state names across the top."""
-    font = ImageFont.load_default()
-    pad, label_w, head_h = 8, 64, 30
-    cell = 16 * scale + pad
-    sheet = Image.new('RGBA', (label_w + len(TOOLSET_TEXTURES) * cell + pad, head_h + len(sets) * cell + pad),
-                      (0x1E, 0x22, 0x2C, 255))
-    draw = ImageDraw.Draw(sheet)
-    for k, state in enumerate(TOOLSET_TEXTURES):
-        x = label_w + k * cell
-        words = state.replace('crossbow_', 'xbow_').replace('fishing_rod', 'rod').split('_')
-        draw.text((x, 4), words[0], fill=CREAM + (255,), font=font)
-        if len(words) > 1:
-            draw.text((x, 16), '_'.join(words[1:]), fill=CREAM + (255,), font=font)
-    for r, (s, images) in enumerate(sets.items()):
-        y = head_h + r * cell
-        draw.text((pad, y + 16 * scale // 2 - 6), s, fill=CREAM + (255,), font=font)
-        for k, state in enumerate(TOOLSET_TEXTURES):
-            if state not in images:
-                continue
-            im = images[state]
-            sheet.alpha_composite(im.resize((16 * scale, 16 * scale), Image.NEAREST), (label_w + k * cell, y))
-    os.makedirs(os.path.dirname(path), exist_ok=True)
-    sheet.save(path, optimize=True)
-
-
-def toolsets_closeup(sets, path, states=('sword', 'pickaxe', 'bow'), scale=10):
-    """Sword / pickaxe / bow (states) of every set at x10, two sets per row, plus each at x2 on an inventory-slot grey;
-    a set shows only the states it has, and a set with none of them is left out."""
-    font = ImageFont.load_default()
-    sets = {s: images for s, images in sets.items() if any(st in images for st in states)}
-    pad, label_h = 10, 14
-    block = max(sum(st in images for st in states) for images in sets.values()) * (16 * scale + pad)
-    cols, rows = 2, (len(sets) + 1) // 2
-    row_h = label_h + 16 * scale + pad + 36 + pad
-    sheet = Image.new('RGBA', (pad + cols * (block + 2 * pad), pad + rows * row_h), (0x1E, 0x22, 0x2C, 255))
-    draw = ImageDraw.Draw(sheet)
-    for n, (s, images) in enumerate(sets.items()):
-        x0, y0 = pad + (n % cols) * (block + 2 * pad), pad + (n // cols) * row_h
-        draw.text((x0, y0), f'{s} ({TOOL_SETS[s]})', fill=CREAM + (255,), font=font)
-        for k, state in enumerate(st for st in states if st in images):
-            x = x0 + k * (16 * scale + pad)
-            sheet.alpha_composite(images[state].resize((16 * scale, 16 * scale), Image.NEAREST), (x, y0 + label_h))
-            slot = Image.new('RGBA', (36, 36), (0x8B, 0x8B, 0x8B, 255))
-            slot.alpha_composite(images[state].resize((32, 32), Image.NEAREST), (2, 2))
-            sheet.alpha_composite(slot, (x, y0 + label_h + 16 * scale + pad))
-    os.makedirs(os.path.dirname(path), exist_ok=True)
-    sheet.save(path, optimize=True)
+                   {**base, 'overrides': item_overrides(item)})
 
 
 def sheet_preview(rows, path, cols=1):
@@ -642,8 +568,10 @@ def rotate(p, axis, angle, origin):
 
 
 def model_quads(model, tex):
-    """[(4 corners, rgb, normal)] for every opaque texel of every face."""
-    size, px, quads = tex.width, tex.load(), []
+    """[(4 corners, rgb, normal)] for every opaque texel of every face. tex: the texture, or {variable: texture} with
+    square frames (the first one is drawn)."""
+    quads = []
+    sheets = {k: (t.width, t.load()) for k, t in (tex if isinstance(tex, dict) else {None: tex}).items()}
     for e in model['elements']:
         r = e.get('rotation')
         for face, fd in e['faces'].items():
@@ -653,11 +581,12 @@ def model_quads(model, tex):
                 corners = [rotate(c, r['axis'], r['angle'], r['origin']) for c in corners]
                 normal = rotate(normal, r['axis'], r['angle'], (0, 0, 0))
             tl, tr, br, bl = corners
+            size, px = sheets[fd['texture'][1:] if isinstance(tex, dict) else None]
             u1, v1, u2, v2 = (c * size / 16 for c in fd['uv'])
-            w, h = round(u2 - u1), round(v2 - v1)
+            w, h = round(abs(u2 - u1)), round(abs(v2 - v1))  # a mirrored face runs backwards
             for j in range(h):
                 for i in range(w):
-                    c = px[round(u1) + i, round(v1) + j]
+                    c = px[int(u1 + (i + 0.5) / w * (u2 - u1)), int(v1 + (j + 0.5) / h * (v2 - v1))]
                     if c[3]:
                         pt = [art.lerp3(art.lerp3(tl, tr, a), art.lerp3(bl, br, a), b)
                               for a, b in ((i / w, j / h), ((i + 1) / w, j / h), ((i + 1) / w, (j + 1) / h),
@@ -748,29 +677,23 @@ def wearables_preview(models, balls, path):
 
 def build(pack, write_json):
     for d in (('origins', 'bedrock', 'particles', 'cosmetics'), ('origins', 'textures', 'particle', 'cosmetics'),
-              ('origins', 'models', 'item', 'toolskin'), ('origins', 'textures', 'item', 'toolskin'),
+              ('origins', 'models', 'item', 'toolskin'), ('origins', 'textures', 'item', 'toolskin'),  # the flat sets' textures, until 2026-12
+              ('origins', 'textures', 'item', 'toolskin3d'),
               ('origins', 'models', 'cosmetic'), ('origins', 'textures', 'cosmetic'),
               ('origins', 'bedrock', 'poke_balls'), ('origins', 'textures', 'poke_balls'),
               ('paxels', 'models', 'item'), ('justhammers', 'models', 'item')):
         shutil.rmtree(os.path.join(pack, 'assets', *d), ignore_errors=True)  # drop stale generated files
     effects = build_effects(pack, write_json)
-    tools = build_tools(pack, write_json)
-    build_model_sets(pack, write_json)
+    build_tools(pack, write_json)
     sheet_preview(effects, os.path.join(PREVIEW, 'particles.png'), cols=3)
-    toolsets_preview(tools, os.path.join(PREVIEW, 'toolsets.png'))
-    toolsets_closeup(tools, os.path.join(PREVIEW, 'toolsets_x10.png'))
-    toolsets_closeup(tools, os.path.join(PREVIEW, 'toolsets_new_x10.png'), states=('paxel', 'hammer', 'pickaxe'))
-    toolsets_closeup({s: tools[s] for s in TOOL_SETS if TOOL_SETS[s] >= MASKED_FROM},
-                     os.path.join(PREVIEW, 'toolsets_skill_x10.png'),
-                     states=('pickaxe', 'shovel', 'paxel', 'hammer', 'axe', 'hoe', 'fishing_rod', 'fishing_rod_cast'))
     wearables = build_wearables(pack, write_json)
     balls, n_balls = build_balls(pack, write_json)
     standins.build(pack)
     wearables_preview({k: v for k, v in wearables.items() if k in HATS + BACKS}, balls,
                       os.path.join(PREVIEW, 'wearables.png'))
     wearables_preview({k: v for k, v in wearables.items() if k in FRONTS}, [], os.path.join(PREVIEW, 'fronts.png'))
-    print(f'cosmetics: {len(EFFECTS)} effects + {len(PARTS)} parts, {len(tools)} tool sets '
-          f'({sum(map(len, tools.values()))} textures), {len(TOOL_ITEMS) + len(MOD_TOOL_ITEMS)} item models with '
+    print(f'cosmetics: {len(EFFECTS)} effects + {len(PARTS)} parts, {len(TOOL_SETS)} tool sets '
+          f'({sum(map(len, SET_STATES.values()))} models), {len(TOOL_ITEMS) + len(MOD_TOOL_ITEMS)} item models with '
           f'overrides')
     print(f'cosmetics: {len(HATS)} hats + {len(BACKS)} back items + {len(FRONTS)} front items, {len(BALL_SKINS)} '
           f'ball skins x {n_balls} balls')
