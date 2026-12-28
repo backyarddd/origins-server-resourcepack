@@ -23,7 +23,42 @@ ITEMS = [
     # id, vanilla base item, custom_model_data
     ('shiny_reroll_stone', 'echo_shard', 7600001),
     ('advanced_shiny_reroll_stone', 'echo_shard', 7600002),
+    # Server-rendered Crate Keys & Store product icons (64x64 crisp RGBA PNGs in src/items/)
+    ('crate_key_vote', 'echo_shard', 7600101),
+    ('crate_key_battle', 'echo_shard', 7600102),
+    ('crate_key_battle_5', 'echo_shard', 7600103),
+    ('crate_key_battle_10', 'echo_shard', 7600104),
+    ('crate_key_wild', 'echo_shard', 7600105),
+    ('crate_key_wild_5', 'echo_shard', 7600106),
+    ('crate_key_wild_10', 'echo_shard', 7600107),
+    ('crate_key_rare', 'echo_shard', 7600108),
+    ('crate_key_rare_5', 'echo_shard', 7600109),
+    ('crate_key_rare_10', 'echo_shard', 7600110),
+    ('crate_key_ancient', 'echo_shard', 7600111),
+    ('crate_key_ancient_5', 'echo_shard', 7600112),
+    ('crate_key_ancient_10', 'echo_shard', 7600113),
+    ('crate_key_shiny', 'echo_shard', 7600114),
+    ('crate_key_shiny_5', 'echo_shard', 7600115),
+    ('crate_key_shiny_10', 'echo_shard', 7600116),
+    ('crate_key_legendary', 'echo_shard', 7600117),
+    ('crate_key_legendary_5', 'echo_shard', 7600118),
+    ('crate_key_legendary_10', 'echo_shard', 7600119),
+    ('crate_key_mythic', 'echo_shard', 7600120),
+    ('crate_key_mythic_5', 'echo_shard', 7600121),
+    ('crate_key_mythic_10', 'echo_shard', 7600122),
+    ('store_bp_premium', 'echo_shard', 7600123),
+    ('store_shiny_token', 'echo_shard', 7600124),
+    ('store_shiny_token_3', 'echo_shard', 7600125),
+    ('store_shiny_token_5', 'echo_shard', 7600126),
+    ('store_boost_personal_1h', 'echo_shard', 7600127),
+    ('store_boost_personal_3h', 'echo_shard', 7600128),
+    ('store_boost_personal_6h', 'echo_shard', 7600129),
+    ('store_boost_global_30m', 'echo_shard', 7600130),
+    ('store_boost_global_1h', 'echo_shard', 7600131),
+    ('store_boost_global_3h', 'echo_shard', 7600132),
 ]
+
+SRC_ITEMS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'src', 'items')
 
 PALETTE = {
     '.': None,
@@ -117,15 +152,22 @@ def image(rows):
 
 
 def paths(pack, item_id, base):
-    return (os.path.join(pack, 'assets', NS, 'textures', 'item', item_id + '.png'),
-            os.path.join(pack, 'assets', NS, 'models', 'item', item_id + '.json'),
+    sub = '' if item_id in ART else 'store'
+    tex_parts = ('assets', NS, 'textures', 'item', sub, item_id + '.png') if sub else ('assets', NS, 'textures', 'item', item_id + '.png')
+    mod_parts = ('assets', NS, 'models', 'item', sub, item_id + '.json') if sub else ('assets', NS, 'models', 'item', item_id + '.json')
+    return (os.path.join(pack, *tex_parts),
+            os.path.join(pack, *mod_parts),
             os.path.join(pack, 'assets', 'minecraft', 'models', 'item', base + '.json'))
+
+
+def model_ref(item_id):
+    return f'{NS}:item/{item_id}' if item_id in ART else f'{NS}:item/store/{item_id}'
 
 
 def base_model(base, overrides):
     """The vanilla model of a plain generated item (echo_shard) plus our overrides, ascending custom_model_data."""
     return {'parent': 'minecraft:item/generated', 'textures': {'layer0': f'minecraft:item/{base}'},
-            'overrides': [{'predicate': {'custom_model_data': cmd}, 'model': f'{NS}:item/{item_id}'}
+            'overrides': [{'predicate': {'custom_model_data': cmd}, 'model': model_ref(item_id)}
                           for item_id, cmd in sorted(overrides, key=lambda o: o[1])]}
 
 
@@ -134,8 +176,13 @@ def build(pack, write_json):
     for item_id, base, cmd in ITEMS:
         tex, model, _ = paths(pack, item_id, base)
         os.makedirs(os.path.dirname(tex), exist_ok=True)
-        image(ART[item_id]).save(tex)
-        write_json(model, {'parent': 'minecraft:item/generated', 'textures': {'layer0': f'{NS}:item/{item_id}'}})
+        if item_id in ART:
+            image(ART[item_id]).save(tex)
+        else:
+            src_png = os.path.join(SRC_ITEMS_DIR, item_id + '.png')
+            assert os.path.isfile(src_png), f'items: missing source texture {src_png}'
+            Image.open(src_png).convert('RGBA').save(tex)
+        write_json(model, {'parent': 'minecraft:item/generated', 'textures': {'layer0': model_ref(item_id)}})
         by_base.setdefault(base, []).append((item_id, cmd))
     for base, overrides in by_base.items():
         write_json(paths(pack, '', base)[2], base_model(base, overrides))
@@ -147,12 +194,14 @@ def check(pack):
     for item_id, base, cmd in ITEMS:
         tex, model, base_path = paths(pack, item_id, base)
         im = Image.open(tex).convert('RGBA')
-        assert im.size == (16, 16), f'{tex}: {im.size}, expected 16x16'
+        expected_size = (16, 16) if item_id in ART else (64, 64)
+        assert im.size == expected_size, f'{tex}: {im.size}, expected {expected_size}'
         assert set(im.getchannel('A').tobytes()) <= {0, 255}, f'{tex}: non-binary alpha'
+        ref = model_ref(item_id)
         with open(model, encoding='utf-8') as f:
-            assert json.load(f)['textures']['layer0'] == f'{NS}:item/{item_id}', f'{model}: wrong texture'
+            assert json.load(f)['textures']['layer0'] == ref, f'{model}: wrong texture'
         with open(base_path, encoding='utf-8') as f:
             overrides = json.load(f).get('overrides', [])
         hits = [o['model'] for o in overrides if o['predicate'] == {'custom_model_data': cmd}]
-        assert hits == [f'{NS}:item/{item_id}'], f'{base_path}: custom_model_data {cmd} -> {hits}'
-        print(f'ok  {base} #{cmd} -> {NS}:item/{item_id}')
+        assert hits == [ref], f'{base_path}: custom_model_data {cmd} -> {hits}'
+        print(f'ok  {base} #{cmd} -> {ref}')
