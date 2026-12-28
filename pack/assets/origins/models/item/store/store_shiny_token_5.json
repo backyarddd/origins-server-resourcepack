@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "origins:item/store/store_shiny_token_5"
+  }
+}

@@ -296,7 +296,7 @@ def model(mid, path, pack, known, textures, atlas):
     cosmetic = mid.startswith('origins:cosmetic/')
     for key, ref in data.get('textures', {}).items():
         if not ref.startswith('#') and rid(ref) not in VANILLA_TEXTURES:
-            size = COSMETIC_SIZES if cosmetic else MODEL_SET_SIZES if mid in MODEL_SET_IDS else (16, 16)
+            size = COSMETIC_SIZES if cosmetic else MODEL_SET_SIZES if mid in MODEL_SET_IDS else (64, 64) if mid.startswith('origins:item/store/') else (16, 16)
             path_png = res(pack, ref, 'textures', '.png')
             png(path_png, pack, size, f'model {mid} texture {key}')
             with Image.open(path_png) as im:  # a strip needs its animation file, or it bakes squashed

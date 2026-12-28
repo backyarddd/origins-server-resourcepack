@@ -15,6 +15,198 @@
         "custom_model_data": 7600002
       },
       "model": "origins:item/advanced_shiny_reroll_stone"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 7600101
+      },
+      "model": "origins:item/store/crate_key_vote"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 7600102
+      },
+      "model": "origins:item/store/crate_key_battle"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 7600103
+      },
+      "model": "origins:item/store/crate_key_battle_5"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 7600104
+      },
+      "model": "origins:item/store/crate_key_battle_10"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 7600105
+      },
+      "model": "origins:item/store/crate_key_wild"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 7600106
+      },
+      "model": "origins:item/store/crate_key_wild_5"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 7600107
+      },
+      "model": "origins:item/store/crate_key_wild_10"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 7600108
+      },
+      "model": "origins:item/store/crate_key_rare"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 7600109
+      },
+      "model": "origins:item/store/crate_key_rare_5"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 7600110
+      },
+      "model": "origins:item/store/crate_key_rare_10"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 7600111
+      },
+      "model": "origins:item/store/crate_key_ancient"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 7600112
+      },
+      "model": "origins:item/store/crate_key_ancient_5"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 7600113
+      },
+      "model": "origins:item/store/crate_key_ancient_10"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 7600114
+      },
+      "model": "origins:item/store/crate_key_shiny"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 7600115
+      },
+      "model": "origins:item/store/crate_key_shiny_5"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 7600116
+      },
+      "model": "origins:item/store/crate_key_shiny_10"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 7600117
+      },
+      "model": "origins:item/store/crate_key_legendary"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 7600118
+      },
+      "model": "origins:item/store/crate_key_legendary_5"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 7600119
+      },
+      "model": "origins:item/store/crate_key_legendary_10"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 7600120
+      },
+      "model": "origins:item/store/crate_key_mythic"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 7600121
+      },
+      "model": "origins:item/store/crate_key_mythic_5"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 7600122
+      },
+      "model": "origins:item/store/crate_key_mythic_10"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 7600123
+      },
+      "model": "origins:item/store/store_bp_premium"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 7600124
+      },
+      "model": "origins:item/store/store_shiny_token"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 7600125
+      },
+      "model": "origins:item/store/store_shiny_token_3"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 7600126
+      },
+      "model": "origins:item/store/store_shiny_token_5"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 7600127
+      },
+      "model": "origins:item/store/store_boost_personal_1h"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 7600128
+      },
+      "model": "origins:item/store/store_boost_personal_3h"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 7600129
+      },
+      "model": "origins:item/store/store_boost_personal_6h"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 7600130
+      },
+      "model": "origins:item/store/store_boost_global_30m"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 7600131
+      },
+      "model": "origins:item/store/store_boost_global_1h"
+    },
+    {
+      "predicate": {
+        "custom_model_data": 7600132
+      },
+      "model": "origins:item/store/store_boost_global_3h"
     }
   ]
 }
